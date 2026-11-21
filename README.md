@@ -47,6 +47,30 @@ restoring delivery.
 
 ## Build and checks
 
+`npm test` runs unit tests and the local D1 integration suite. To run the first
+database-backed route slice alone:
+
+```sh
+npm test -- src/routes/staff/queues/session-state.integration.test.ts
+```
+
+These tests call the real `changeSessionState` action with Drizzle and an
+isolated local D1 binding supplied by Wrangler's `getPlatformProxy`. Each test
+applies all committed SQL migrations to a fresh ephemeral database and disposes
+of the runtime afterward. The dedicated configuration in
+`tests/fixtures/wrangler.json` disables persistence and remote bindings through
+the harness options; it does not use the development database or require
+Cloudflare credentials. The runtime requires permission to open local loopback
+ports when running in a sandbox.
+
+Coverage includes tenant and location authorization, suspended memberships,
+access revoked between reading and writing, request replay, competing pause
+requests, closure blocked by an arriving active ticket, and rollback when an
+audit insert fails. Only the runtime binding import is replaced; SQL queries
+and D1 batches execute normally. These are action/database integration tests;
+HTTP authentication, CSRF, browser behavior, and other route mutations remain
+separate follow-up coverage.
+
 ```sh
 npm run check
 npm run build
@@ -96,7 +120,7 @@ No remote resources or production configuration are created by the local setup.
 ## GitHub Actions
 
 Pull requests targeting `main` run dependency installation, Svelte/TypeScript
-checks, unit tests, and a Worker build. Pushes to `main` run the same validation
+checks, unit and local D1 integration tests, and a Worker build. Pushes to `main` run the same validation
 and then automatically deploy the preview Worker. The workflow does not deploy
 on pull requests, apply D1 migrations, or deploy to production.
 

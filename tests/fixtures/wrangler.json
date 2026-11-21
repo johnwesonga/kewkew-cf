@@ -1,0 +1,7 @@
+{
+  "name": "kewkew-d1-tests",
+  "compatibility_date": "2026-10-26",
+  "d1_databases": [
+    { "binding": "DB", "database_name": "kewkew-tests", "database_id": "00000000-0000-0000-0000-000000000099" }
+  ]
+}
