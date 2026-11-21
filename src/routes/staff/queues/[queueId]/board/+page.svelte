@@ -57,7 +57,7 @@
 					>{data.organization.organizationName}</span
 				>
 			{/if}
-			<StaffAccountChip name={data.user.name} email={data.user.email} />
+			<StaffAccountChip name={data.user.name} email={data.user.email} organizationId={data.organization.organizationId} />
 			<form method="POST" action="/staff?/signOut">
 				<button class="staff-signout" type="submit">Sign out</button>
 			</form>

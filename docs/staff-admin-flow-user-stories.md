@@ -224,6 +224,34 @@ Staff authentication uses [AshAuthentication](https://ash-authentication.hexdocs
 
 **Dependencies** — SF-1; persisted queue-session and ticket transition history; queue-scoped statistics queries.
 
+### SF-12: View and edit my profile
+
+**Status** — Complete
+
+**Implementation note** — `/staff/profile` is available from My profile in staff navigation and from the account chip. The server returns only the current identity's name and email and forwards only a trimmed, required name of at most 100 characters to Better Auth's session-authorized update API. Successful saves redirect to a confirmation; invalid or failed saves preserve input, and Cancel reloads the stored profile. Email remains read-only. No membership, schema, or deployment changes are required.
+
+**User story** — As a signed-in administrator or queue operator, I want to view my profile and update my name so my account details stay accurate and colleagues can recognize me.
+
+**Value** — Staff can maintain their own personal details without asking an organization administrator to change them.
+
+**Acceptance criteria**
+
+- Both administrators and operators can open My profile from staff navigation without access to the administrator-only Setup area.
+- Opening the profile preserves the selected organization and its authorized sidebar links, role, and location count, including through Save and Cancel. A direct profile visit uses the first active membership when available; suspended or unrelated memberships cannot supply workspace navigation.
+- The profile shows the signed-in user's current name and sign-in email. Email is read-only in this story.
+- The profile opens in view mode with an Edit profile action. Editing focuses the name field and offers Save changes and Cancel; saving displays progress and prevents duplicate submissions. Successful saves return to view mode with confirmation. The flow remains usable without JavaScript.
+- The user can edit their name. The server trims surrounding whitespace, rejects a blank name, and enforces a documented maximum length.
+- Saving persists the name and shows confirmation. Reloading the profile and subsequent staff pages that display the user's name show the saved value.
+- Validation errors identify the affected field and preserve the entered value for correction. A failed save leaves the stored profile unchanged and provides a clear error; cancelling an edit discards unsaved changes.
+- Every profile read and write requires a valid authenticated session. The server derives the target identity from that session; supplying another user's identifier cannot reveal or update their profile.
+- Profile responses expose only fields needed for this view and never return password hashes, session secrets, or authentication tokens.
+- The profile belongs to the user's identity across organizations. Updating it does not change memberships, roles, location assignments, organization details, or historical queue events, and cannot restore suspended organization access.
+- Viewing and editing work on mobile and desktop with labelled fields and accessible save, cancel, validation, and confirmation controls.
+
+**Dependencies** — SF-1 and SF-10; the existing Better Auth identity and session integration; server-side profile validation and persistence in D1.
+
+**Scope boundaries** — Name editing and read-only email display only. Email changes and verification, password changes or recovery, profile photos, account deletion, and editing another staff member's profile require separate stories.
+
 ## Initial transition policy
 
 | Current state | Staff action | Result |
@@ -247,5 +275,6 @@ Completed and cancelled tickets are terminal for this initial staff flow. A no-s
 5. **Live synchronization** — SF-8, publishing committed changes and retaining refresh/reconnect recovery.
 6. **Returning visitors** — SF-9, requeueing a no-show at the end of the line with a fresh queue sequence.
 7. **Workspace organization** — SF-10, separating operational queue views from administrative setup.
+8. **Personal profile** — SF-12, viewing account details and updating the signed-in user's name.
 
 Keep each transition independently reviewable and tested. Avoid generic ticket status editing; implement one authorized command per transition.

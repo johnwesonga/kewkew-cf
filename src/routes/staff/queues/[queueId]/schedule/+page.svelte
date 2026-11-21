@@ -23,7 +23,7 @@
 		<a class="brand" href="/staff" aria-label="Kewkew staff workspace"><span class="brand-mark" aria-hidden="true">k</span><span class="brand-name">Kewkew<small>Queue, without the wait</small></span></a>
 		<div class="staff-header-actions">
 			<span class="staff-current-organization">{data.organizationName}</span>
-			<StaffAccountChip name={data.user.name} email={data.user.email} />
+			<StaffAccountChip name={data.user.name} email={data.user.email} organizationId={data.organizationId} />
 			<form method="POST" action="/staff?/signOut"><button class="staff-signout" type="submit">Sign out</button></form>
 		</div>
 	</header>

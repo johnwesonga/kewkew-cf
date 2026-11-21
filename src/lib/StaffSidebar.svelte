@@ -3,7 +3,7 @@
 		organizationId: string | null;
 		organizationRole: 'admin' | 'operator' | null;
 		locationCount: number;
-		active: 'overview' | 'live' | 'setup' | 'staff' | 'queues';
+		active: 'overview' | 'live' | 'setup' | 'staff' | 'queues' | 'profile';
 	};
 	let { organizationId, organizationRole, locationCount, active }: Props = $props();
 	let isAdmin = $derived(organizationRole === 'admin' && organizationId !== null);
@@ -36,6 +36,9 @@
 				<a class:active={active === 'staff'} href={staffUrl} aria-current={active === 'staff' ? 'page' : undefined}>Staff access</a>
 			</div>
 		{/if}
+		<a class:active={active === 'profile'} class="staff-nav-link" href={`/staff/profile${query}`} aria-current={active === 'profile' ? 'page' : undefined}>
+			<span class="staff-nav-icon" aria-hidden="true">♙</span> My profile
+		</a>
 	</nav>
 	{#if organizationRole}
 		<div class="staff-sidebar-card">
