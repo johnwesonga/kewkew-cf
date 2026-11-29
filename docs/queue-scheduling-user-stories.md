@@ -110,6 +110,16 @@ so later schedule edits do not alter an existing ticket's information.
 
 **AQ-9 implementation note** — Recurring schedules are configured by organization administrators from each queue's Schedule page. The Worker cron runs once per minute and reconciles enabled schedules by location-local date; queue sessions store the schedule version, local occurrence key, persisted UTC signup opening and service start, and the lifetime ticket cap. Reconciliation uses a unique `(schedule_id, occurrence_key)` index and inserts a closed `blocked` occurrence when an existing session prevents opening. The staff queue list surfaces these blocked dates. Ticket allocation conditionally checks both current active-ticket capacity and total issued tickets for that session in the same D1 batch that allocates the session's ticket counters. Staff call-next writes check the stored scheduled service-start timestamp; manual sessions remain unaffected.
 
+**Old blocked alerts** — As an organization administrator, I want past blocked-occurrence
+alerts to clear automatically so the queue list focuses on current scheduling issues.
+
+Acceptance criteria:
+
+- On page load or refresh, hide blocked occurrences before today's date in the queue location's timezone.
+- Keep today's and future blocked occurrences visible, applying the 20-alert limit after the date filter.
+- Retain all session records and their blocked status so scheduler retries cannot recreate missed occurrences.
+- Continue restricting alerts to the authorized organization.
+
 For daylight-saving resolution, repeated local times select the earlier UTC instant. Nonexistent local times move forward to the first valid local minute after the gap. This policy is applied when resolving an occurrence and the resolved UTC timestamps are persisted on its session.
 
 ### Data model

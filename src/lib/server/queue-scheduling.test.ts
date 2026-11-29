@@ -1,5 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { hasOccurrenceCapacity, localDateTimeToUtc, nextScheduledOccurrence, occurrenceIsDue, occurrenceKey, validateQueueSchedule } from './queue-scheduling';
+import { hasOccurrenceCapacity, localDateTimeToUtc, localOccurrenceDate, nextScheduledOccurrence, occurrenceIsDue, occurrenceKey, validateQueueSchedule } from './queue-scheduling';
+
+describe('blocked alert date cutoff', () => {
+	it('uses each location date when locations fall on different days', () => {
+		const now = Date.parse('2026-11-28T01:00:00Z');
+		expect(localOccurrenceDate(now, 'America/Los_Angeles')).toBe('2026-11-27');
+		expect(localOccurrenceDate(now, 'Africa/Nairobi')).toBe('2026-11-28');
+	});
+
+	it('advances at local midnight across the daylight saving transition', () => {
+		expect(localOccurrenceDate(Date.parse('2026-11-02T07:59:59Z'), 'America/Los_Angeles')).toBe('2026-11-01');
+		expect(localOccurrenceDate(Date.parse('2026-11-02T08:00:00Z'), 'America/Los_Angeles')).toBe('2026-11-02');
+	});
+});
 
 const base = { weekdays: [1, 3, 5], signupOpenTime: '09:00', serviceStartTime: '10:00', occurrenceTicketCap: '', timezone: 'America/Los_Angeles' };
 

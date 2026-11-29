@@ -101,6 +101,13 @@ export function occurrenceKey(date: string): string {
 	return date;
 }
 
+export function localOccurrenceDate(now: number, timezone: string): string {
+	const parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA', {
+		timeZone: timezone, year: 'numeric', month: '2-digit', day: '2-digit'
+	}).formatToParts(new Date(now)).map(({ type, value }) => [type, value]));
+	return `${parts.year}-${parts.month}-${parts.day}`;
+}
+
 export function occurrenceIsDue(signupOpensAt: string, now: string): boolean {
 	return Number.isFinite(Date.parse(signupOpensAt)) && Date.parse(signupOpensAt) <= Date.parse(now);
 }

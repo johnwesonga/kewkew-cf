@@ -1,11 +1,11 @@
 import { env as cloudflareEnv } from 'cloudflare:workers';
 import { error, fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
-import { and, asc, count, eq, exists, inArray, not, or, sql } from 'drizzle-orm';
+import { and, asc, count, eq, exists, gte, inArray, not, or, sql } from 'drizzle-orm';
 import { createDatabase } from '#lib/server/database';
 import { filterStaffQueues } from '#lib/server/staff-access';
 import { canCloseQueueSession, canOpenQueueSession, resolveSessionTransition, validateQueueConfiguration } from '#lib/server/queue-rules';
-import { resolveManualServiceStart } from '#lib/server/queue-scheduling';
+import { localOccurrenceDate, resolveManualServiceStart } from '#lib/server/queue-scheduling';
 import {
 	locations,
 	membershipLocationAccess,
@@ -111,14 +111,14 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		))
 		.where(and(
 			eq(queues.organizationId, organization.organizationId),
-		exists(db.select({ userId: organizationMemberships.userId })
-					.from(organizationMemberships)
-					.where(and(
-						eq(organizationMemberships.organizationId, queues.organizationId),
-						eq(organizationMemberships.userId, userId),
-						eq(organizationMemberships.role, 'admin'),
-						eq(organizationMemberships.status, 'active')
-					)))
+			exists(db.select({ userId: organizationMemberships.userId })
+				.from(organizationMemberships)
+				.where(and(
+					eq(organizationMemberships.organizationId, queues.organizationId),
+					eq(organizationMemberships.userId, userId),
+					eq(organizationMemberships.role, 'admin'),
+					eq(organizationMemberships.status, 'active')
+				)))
 		))
 		.orderBy(asc(sql`lower(${locations.name})`), asc(sql`lower(${queues.name})`), asc(queues.id));
 	const assignedLocationRows: { locationId: string }[] = [];
@@ -130,7 +130,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	});
 
 	const queueLocations = organization.role === 'admin'
-		? await db.select({ id: locations.id, name: locations.name, isActive: locations.isActive })
+		? await db.select({ id: locations.id, name: locations.name, isActive: locations.isActive, timezone: locations.timezone })
 			.from(locations)
 			.where(eq(locations.organizationId, organization.organizationId))
 			.orderBy(asc(sql`lower(${locations.name})`), asc(locations.id))
@@ -141,9 +141,23 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			.where(eq(services.organizationId, organization.organizationId))
 			.orderBy(asc(sql`lower(${services.name})`), asc(services.id))
 		: [];
-	const blockedOccurrences = await db.select({ queueId: queueSessions.queueId, queueName: queues.name, occurrenceDate: queueSessions.occurrenceKey })
-		.from(queueSessions).innerJoin(queues, and(eq(queues.id, queueSessions.queueId), eq(queues.organizationId, queueSessions.organizationId)))
-		.where(and(eq(queueSessions.organizationId, organization.organizationId), eq(queueSessions.occurrenceStatus, 'blocked')))
+	const now = Date.now();
+	const blockedOccurrences = queueLocations.length === 0 ? [] : await db
+		.select({
+			queueId: queueSessions.queueId,
+			queueName: queues.name,
+			occurrenceDate: queueSessions.occurrenceKey
+		})
+		.from(queueSessions)
+		.innerJoin(queues, and(eq(queues.id, queueSessions.queueId), eq(queues.organizationId, queueSessions.organizationId)))
+		.where(and(
+			eq(queueSessions.organizationId, organization.organizationId),
+			eq(queueSessions.occurrenceStatus, 'blocked'),
+			or(...queueLocations.map((location) => and(
+				eq(queues.locationId, location.id),
+				gte(queueSessions.occurrenceKey, localOccurrenceDate(now, location.timezone))
+			)))
+		))
 		.orderBy(asc(queueSessions.occurrenceKey)).limit(20);
 
 	return {
@@ -564,7 +578,7 @@ export const actions: Actions = {
 					eq(organizationMemberships.userId, userId),
 					eq(organizationMemberships.role, 'admin'),
 					eq(organizationMemberships.status, 'active')
-			))
+				))
 		).onConflictDoNothing({ target: [queues.organizationId, queues.createdByUserId, queues.createRequestId] }).run();
 
 		if (inserted.meta.changes === 0) {
